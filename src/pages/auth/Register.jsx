@@ -1,43 +1,25 @@
-
 import { useState } from "react";
 import { Link, useNavigate } from "react-router";
-
 import { registerUser } from "../../services/userService";
 import { useAsync } from "../../hooks/useAsync";
 import { useToast } from "../../hooks/useToast";
+import { validateForm } from "../../utils/auth/validateForm"
 
 import AuthCard from "../../components/auth/AuthCard";
 import FormField from "../../components/auth/FormField";
 import Spinner from "../../components/ui/Spinner";
 import ErrorMessage from "../../components/ui/ErrorMessage";
 
-function validateForm({ username, email, password }) {
-    const errors = {};
-
-    if (!username.trim()) {
-        errors.username = "Informe um nome de usuário.";
-    } else if (username.trim().length < 3) {
-        errors.username = "O usuário precisa ter pelo menos 3 caracteres.";
-    }
-
-    if (!email.trim()) {
-        errors.email = "Informe seu e-mail.";
-    } else if (!/^\S+@\S+\.\S+$/.test(email)) {
-        errors.email = "E-mail inválido.";
-    }
-
-    if (!password) {
-        errors.password = "Informe uma senha.";
-    } else if (password.length < 6) {
-        errors.password = "A senha precisa ter pelo menos 6 caracteres.";
-    }
-
-    return errors;
-}
 
 export default function Register() {
-    const navigate = useNavigate();
 
+    const [form, setForm] = useState({
+        username: "",
+        email: "",
+        password: ""
+    });
+
+    const navigate = useNavigate();
     const { showToast } = useToast();
 
     const {
@@ -46,15 +28,11 @@ export default function Register() {
         erro: apiError
     } = useAsync(registerUser);
 
-    const [form, setForm] = useState({
-        username: "",
-        email: "",
-        password: ""
-    });
 
     const [fieldErrors, setFieldErrors] = useState({});
 
     const handleFormChange = (field) => (e) => {
+
         setForm((prev) => ({
             ...prev,
             [field]: e.target.value
@@ -67,19 +45,19 @@ export default function Register() {
     };
 
     const handleSubmit = async (e) => {
+
         e.preventDefault();
 
         const validationErrors = validateForm(form);
-
         setFieldErrors(validationErrors);
 
-        if (Object.keys(validationErrors).length > 0) return;
+        if (Object.keys(validationErrors).length > 0){
+            return
+        }
 
         const result = await execute(form);
-
         if (result !== undefined) {
             showToast("Cadastro realizado com sucesso!");
-
             navigate("/login");
         }
     };
