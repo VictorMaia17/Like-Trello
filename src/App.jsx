@@ -7,8 +7,8 @@ import PaginaProjeto from "./pages/projeto/PaginaProjeto"
 import CreateProject from "./components/projects/formField/CreateProject"
 import EditProject from "./components/projects/formField/EditProject"
 import "./app.css"
-import ProtectedRoute from "./components/protectedRoute/ProtectedRoute"
-import PublicRoute from "./components/publicRoute/PublicRoute"
+{/*import ProtectedRoute from "./components/protectedRoute/ProtectedRoute"
+import PublicRoute from "./components/publicRoute/PublicRoute"*/}
 
 function App() {
   const [projects, setProjects] = useState([
@@ -50,14 +50,14 @@ function App() {
   return (
     <Routes>
 
-      <Route element={<PublicRoute />}>
+      {/*<Route element={<PublicRoute />}>*/}
 
         <Route path="/login" element={<Login />} />
         <Route path="/cadastro" element={<Register />} />
 
-      </Route>
+      {/*</Route>*/}
 
-      <Route element={<ProtectedRoute/>}>
+      {/*<Route element={<ProtectedRoute/>}>*/}
 
         <Route
           path="/dashboard"
@@ -83,7 +83,7 @@ function App() {
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
 
-      </Route>
+      {/*</Route>*/}
 
     </Routes>
   )
