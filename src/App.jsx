@@ -71,7 +71,7 @@ function App() {
 
         <Route
           path="/projects/:id/edit"
-          element={<EditProject projects={projects} onSave={saveProject} />}
+          element={<EditProject onSave={saveProject} />}
         />
 
         {/* Rota Dinâmica para o projeto */}

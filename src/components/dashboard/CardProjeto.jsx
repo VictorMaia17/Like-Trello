@@ -10,6 +10,10 @@ export default function CardProjeto({ id, titulo, progresso, descricao, archived
 
   const handleEditar = () => {
     if (archived) return;
+
+    console.log("ID do projeto:", id);
+    console.log("Destino:", `/projects/${id}/edit`);
+    
     navigate(`/projects/${id}/edit`);
   };
 

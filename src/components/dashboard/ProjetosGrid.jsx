@@ -1,4 +1,3 @@
-import { Link } from "react-router";
 import CardProjeto from "./CardProjeto";
 
 export default function ProjetosGrid({ projetos, loading, erro, onRetry }) {
@@ -20,13 +19,13 @@ export default function ProjetosGrid({ projetos, loading, erro, onRetry }) {
   return (
     <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 mb-8">
       {projetos.map((p) => (
-        <Link key={p.id} to={`/projeto/${p.id}`}>
-          <CardProjeto
-            titulo={p.name}
-            progresso={0} // a API ainda não retorna progresso
-            descricao={`Criado em ${new Date(p.createdAt).toLocaleDateString("pt-BR")}`}
-          />
-        </Link>
+        <CardProjeto
+          key={p.id}
+          id={p.id}
+          titulo={p.name}
+          progresso={0} // a API ainda não retorna progresso
+          descricao={`Criado em ${new Date(p.createdAt).toLocaleDateString("pt-BR")}`}
+        />
       ))}
     </div>
   );

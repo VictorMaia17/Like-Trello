@@ -4,6 +4,8 @@ import { useNavigate } from "react-router";
 export default function ProjectForm({ title, submitLabel, initialValues, onSubmit }) {
     const navigate = useNavigate();
 
+    console.log(initialValues)
+
     const [name, setName] = useState(initialValues?.name ?? "");
     const [description, setDescription] = useState(initialValues?.description ?? "");
     const [error, setError] = useState("");

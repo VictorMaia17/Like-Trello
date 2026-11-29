@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { listarProjetos, criarProjeto } from "../services/ProjetoService";
+import { listProjects, createProject } from "../../services/ProjetoService";
 
 export default function useProjetos() {
   const [projetos, setProjetos] = useState([]);
@@ -10,7 +10,7 @@ export default function useProjetos() {
     setLoading(true);
     setErro(null);
     try {
-      setProjetos(await listarProjetos());
+      setProjetos(await listProjects());
     } catch (e) {
       setErro("Não foi possível carregar os projetos.");
     } finally {
@@ -23,7 +23,7 @@ export default function useProjetos() {
   }, [carregar]);
 
   const criar = async (nome) => {
-    await criarProjeto(nome);
+    await createProject(nome);
     await carregar();
   };
 

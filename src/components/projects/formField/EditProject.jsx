@@ -1,12 +1,17 @@
 import { useNavigate, useParams, Navigate } from "react-router";
 import ProjectForm from "../formField/ProjectForm";
+import useEditProject from "../../../hooks/project/useEditProject";
 
-export default function EditProject({ projects, onSave }) {
+export default function EditProject({ onSave }) {
     const { id } = useParams();
     const navigate = useNavigate();
-    const project = projects.find((p) => String(p.id) === id);
+    const { project, loading } = useEditProject(id);
 
-    if (!project || project.archived) {
+    if (loading) {
+        return <p>Carregando projeto...</p>;
+    }
+
+    if (!project || project.archivedAt) {
         return <Navigate to="/dashboard" replace />;
     }
 
