@@ -4,6 +4,7 @@ import Login from "./pages/auth/Login"
 import Register from "./pages/auth/Register"
 import Dashboard from "./pages/dashboard/Dashboard"
 import PaginaProjeto from "./pages/projeto/PaginaProjeto"
+import EditProfile from "./pages/editProfile/EditProfile"
 import CreateProject from "./components/projects/formField/CreateProject"
 import EditProject from "./components/projects/formField/EditProject"
 import "./app.css"
@@ -78,6 +79,11 @@ function App() {
         <Route
           path="/projeto/:nome"
           element={<PaginaProjeto projects={projects} />}
+        />
+
+        <Route
+          path="/usuario/editar"
+          element={<EditProfile/>}
         />
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
