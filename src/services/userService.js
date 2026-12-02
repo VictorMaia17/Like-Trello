@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "./controller/api";
 
 export async function registerUser(userData){
 

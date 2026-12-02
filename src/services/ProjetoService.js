@@ -1,4 +1,4 @@
-import api from "./api";
+import api from "./controller/api";
 
 // GET /api/v1/projects → [{ id, name, ownerId, createdAt }]
 export const listProjects = async (page = 0, size = 20) => {

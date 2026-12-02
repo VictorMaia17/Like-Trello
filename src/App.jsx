@@ -6,9 +6,9 @@ import Dashboard from "./pages/dashboard/Dashboard"
 import PaginaProjeto from "./pages/projeto/PaginaProjeto"
 import CreateProject from "./components/projects/formField/CreateProject"
 import EditProject from "./components/projects/formField/EditProject"
+import { archiveProject, restoreProject } from "./services/controller/archiveController"
+import { updateProject } from "./services/controller/editController"
 import "./app.css"
-{/*import ProtectedRoute from "./components/protectedRoute/ProtectedRoute"
-import PublicRoute from "./components/publicRoute/PublicRoute"*/}
 
 function App() {
   const [projects, setProjects] = useState([
@@ -41,50 +41,64 @@ function App() {
     })
   }
 
-  function toggleArchive(id) {
-    setProjects((current) =>
-      current.map((p) => (p.id === id ? { ...p, archived: !p.archived } : p))
-    )
+  async function saveEditedProject(project) {
+    try {
+      const updated = await updateProject(project.id, {
+        name: project.name,
+        description: project.description,
+      })
+      setProjects((current) =>
+        current.map((p) => (p.id === project.id ? { ...p, ...updated } : p))
+      )
+    } catch (error) {
+      console.error("Erro ao editar projeto:", error)
+      throw error
+    }
+  }
+
+  async function toggleArchive(id) {
+    const project = projects.find((p) => p.id === id)
+    if (!project) return
+
+    try {
+      const updated = project.archived
+        ? await restoreProject(id)
+        : await archiveProject(id)
+      setProjects((current) =>
+        current.map((p) => (p.id === id ? { ...p, ...updated } : p))
+      )
+    } catch (error) {
+      console.error("Erro ao arquivar projeto:", error)
+    }
   }
 
   return (
     <Routes>
+      <Route path="/login" element={<Login />} />
+      <Route path="/cadastro" element={<Register />} />
 
-      {/*<Route element={<PublicRoute />}>*/}
+      <Route
+        path="/dashboard"
+        element={<Dashboard projects={projects} onToggleArchive={toggleArchive} />}
+      />
 
-        <Route path="/login" element={<Login />} />
-        <Route path="/cadastro" element={<Register />} />
+      <Route
+        path="/projects/crud"
+        element={<CreateProject onSave={saveProject} />}
+      />
 
-      {/*</Route>*/}
+      <Route
+        path="/projects/:id/edit"
+        element={<EditProject onSave={saveEditedProject} />}
+      />
 
-      {/*<Route element={<ProtectedRoute/>}>*/}
-
-        <Route
-          path="/dashboard"
-          element={<Dashboard projects={projects} onToggleArchive={toggleArchive} />}
-        />  
-
-        <Route
-          path="/projects/crud"
-          element={<CreateProject onSave={saveProject} />}
-        />
-
-        <Route
-          path="/projects/:id/edit"
-          element={<EditProject onSave={saveProject} />}
-        />
-
-        {/* Rota Dinâmica para o projeto */}
-        <Route
-          path="/projeto/:nome"
-          element={<PaginaProjeto projects={projects} />}
-        />
+      <Route
+        path="/projeto/:nome"
+        element={<PaginaProjeto projects={projects} />}
+      />
 
       <Route path="*" element={<Navigate to="/dashboard" replace />} />
       <Route path="/" element={<Navigate to="/dashboard" replace />} />
-
-      {/*</Route>*/}
-
     </Routes>
   )
 }
