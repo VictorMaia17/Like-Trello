@@ -5,7 +5,8 @@ export default function CardProjeto({ id, titulo, progresso, descricao, archived
 
   const handleAcessar = () => {
     if (archived) return;
-    navigate(`/projeto/${encodeURIComponent(titulo)}`);
+
+    navigate(`/projeto/${id}`);
   };
 
   const handleEditar = () => {

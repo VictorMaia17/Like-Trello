@@ -1,12 +1,13 @@
-import { StrictMode } from 'react'
+// @ts-nocheck
 import { createRoot } from 'react-dom/client'
 import { BrowserRouter } from 'react-router'
 import App from './App.jsx'
+import ToastProvider from './components/ui/ToastProvider.jsx'
 
 createRoot(document.getElementById('root')).render(
-  <StrictMode>
-    <BrowserRouter>
+  <BrowserRouter>
+    <ToastProvider>
       <App />
-    </BrowserRouter>
-  </StrictMode>
+    </ToastProvider>
+  </BrowserRouter>
 )

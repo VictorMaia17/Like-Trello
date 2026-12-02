@@ -1,7 +1,15 @@
 import { useState } from "react";
 import { useNavigate } from "react-router";
 
-export default function ProjectForm({ title, submitLabel, initialValues, onSubmit }) {
+export default function ProjectForm({
+    title,
+    submitLabel,
+    initialValues,
+    onSubmit,
+    showDescription = true,
+    errorMessage = "",
+    isSubmitting = false,
+}) {
     const navigate = useNavigate();
 
     const [name, setName] = useState(initialValues?.name ?? "");
@@ -13,12 +21,14 @@ export default function ProjectForm({ title, submitLabel, initialValues, onSubmi
         const trimmedName = name.trim();
         const trimmedDescription = description.trim();
 
-        if (!trimmedName || !trimmedDescription) {
-            setError("Por favor, preencha todos os campos.");
+        if (!trimmedName || (showDescription && !trimmedDescription)) {
+            setError(showDescription ? "Por favor, preencha todos os campos." : "Informe o nome do projeto.");
             return;
         }
 
-        onSubmit({ name: trimmedName, description: trimmedDescription });
+        onSubmit(showDescription
+            ? { name: trimmedName, description: trimmedDescription }
+            : { name: trimmedName });
     }
 
     return (
@@ -52,26 +62,28 @@ export default function ProjectForm({ title, submitLabel, initialValues, onSubmi
                         />
                     </div>
 
-                    <div className="flex flex-col gap-2">
-                        <label htmlFor="description" className="text-sm font-semibold text-gray-700">
-                            Descrição
-                        </label>
-                        <textarea
-                            id="description"
-                            value={description}
-                            onChange={(e) => {
-                                setDescription(e.target.value);
-                                setError("");
-                            }}
-                            placeholder="Descreva brevemente os objetivos do projeto."
-                            rows={5}
-                            className="w-full resize-y rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-100"
-                        />
-                    </div>
+                    {showDescription && (
+                        <div className="flex flex-col gap-2">
+                            <label htmlFor="description" className="text-sm font-semibold text-gray-700">
+                                Descrição
+                            </label>
+                            <textarea
+                                id="description"
+                                value={description}
+                                onChange={(e) => {
+                                    setDescription(e.target.value);
+                                    setError("");
+                                }}
+                                placeholder="Descreva brevemente os objetivos do projeto."
+                                rows={5}
+                                className="w-full resize-y rounded-lg border border-gray-200 px-4 py-3 text-sm text-gray-800 outline-none transition focus:border-red-400 focus:ring-4 focus:ring-red-100"
+                            />
+                        </div>
+                    )}
 
-                    {error && (
+                    {(error || errorMessage) && (
                         <p role="alert" className="text-sm font-medium text-red-600">
-                            {error}
+                            {error || errorMessage}
                         </p>
                     )}
 
@@ -85,7 +97,8 @@ export default function ProjectForm({ title, submitLabel, initialValues, onSubmi
                         </button>
                         <button
                             type="submit"
-                            className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700"
+                            disabled={isSubmitting}
+                            className="rounded-lg bg-red-600 px-5 py-2.5 text-sm font-semibold text-white shadow-sm transition-colors hover:bg-red-700 disabled:cursor-wait disabled:opacity-60"
                         >
                             {submitLabel}
                         </button>

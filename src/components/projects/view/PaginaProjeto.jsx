@@ -1,205 +1,303 @@
-import { useState, useEffect } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { useParams, useNavigate } from "react-router";
-// ⚠️ Caminho corrigido para a nova pasta (components/projects/view/)
 import api from "../../../services/api";
-import { 
-  DndContext, closestCorners, KeyboardSensor, PointerSensor, useSensor, useSensors, DragOverlay, useDroppable
+import { useToast } from "../../../hooks/useToast";
+import { searchUserByEmail } from "../../../services/userService";
+import {
+  DndContext,
+  closestCorners,
+  KeyboardSensor,
+  PointerSensor,
+  useSensor,
+  useSensors,
+  DragOverlay,
 } from "@dnd-kit/core";
-import { 
-  arrayMove, SortableContext, sortableKeyboardCoordinates, verticalListSortingStrategy, useSortable
-} from "@dnd-kit/sortable";
-import { CSS } from "@dnd-kit/utilities";
+import { sortableKeyboardCoordinates } from "@dnd-kit/sortable";
+import { KanbanColumn } from "../KanbanColumn.jsx";
+import { TaskCard } from "../../task/TaskCard.jsx";
+import TaskDetailsModal from "../../task/TaskDetailsModal.jsx";
 
-const ConteudoCard = ({ tarefa, isDragging }) => {
-  return (
-    <div className={`
-      bg-white p-4 rounded-lg border transition-all duration-200
-      ${isDragging ? 'shadow-2xl border-red-400 rotate-3 scale-105 cursor-grabbing' : 'shadow-sm border-gray-200 hover:border-gray-300 hover:shadow-md cursor-grab'}
-      ${tarefa.status === 'Concluída' ? 'opacity-70' : ''}
-    `}>
-      <div className="mb-3">
-        <span className={`text-[10px] font-bold px-2 py-1 rounded-sm uppercase tracking-wider ${tarefa.tagColor || 'bg-gray-100 text-gray-700'}`}>
-          {tarefa.tag || "GERAL"}
-        </span>
-      </div>
-      <h4 className={`text-sm font-semibold text-gray-800 mb-3 ${tarefa.status === 'Concluída' ? 'line-through text-gray-500' : ''}`}>
-        {tarefa.titulo}
-      </h4>
-      <div className="flex justify-between items-center text-xs">
-        <div className={`w-6 h-6 rounded-full flex items-center justify-center text-white font-bold text-[10px] ${tarefa.respColor || 'bg-blue-600'}`}>
-          {tarefa.responsavel || "US"}
-        </div>
-        <div className="flex items-center gap-2 text-gray-500">
-          <span className="flex items-center gap-1">
-            <svg className="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z"></path></svg>
-            {tarefa.data || "Sem data"}
-          </span>
-          <span className={`px-2 py-0.5 rounded-sm font-bold text-[10px] ${tarefa.prioColor || 'bg-gray-100 text-gray-700'}`}>
-            {tarefa.prioridade || "MÉDIA"}
-          </span>
-        </div>
-      </div>
-    </div>
-  );
-};
+const priorityMap = { ALTA: "HIGH", "MÉDIA": "MEDIUM", BAIXA: "LOW" };
 
-function CardTarefa({ tarefa }) {
-  const { attributes, listeners, setNodeRef, transform, transition, isDragging } = useSortable({ id: tarefa.id });
-  const style = {
-    transform: CSS.Transform.toString(transform),
-    transition,
-    opacity: isDragging ? 0.3 : 1,
+function formatarTarefa(task) {
+  const dateInput = task.dueDate ? task.dueDate.slice(0, 10) : "";
+  const assigneeEmails = Array.isArray(task.assigneeEmails) && task.assigneeEmails.length
+    ? task.assigneeEmails
+    : task.assigneeEmail ? [task.assigneeEmail] : [];
+
+  return {
+    id: task.id,
+    taskGroupId: task.taskGroupId,
+    boardId: task.boardId,
+    titulo: task.title || task.titulo,
+    descricao: task.description || "",
+    status: task.status,
+    tag: task.tag || "GERAL",
+    prioridade: task.priority === "MEDIUM" ? "MÉDIA"
+      : task.priority === "HIGH" ? "ALTA"
+        : task.priority === "LOW" ? "BAIXA" : (task.priority || "MÉDIA"),
+    dataInput: dateInput,
+    data: dateInput
+      ? new Date(`${dateInput}T12:00:00`).toLocaleDateString("pt-BR", { day: "2-digit", month: "short" })
+      : "Sem data",
+    assigneeEmail: assigneeEmails[0] || task.assigneeEmail || "",
+    assigneeEmails,
+    isArchived: Boolean(task.isArchived),
+    subtaskCount: task.subtaskCount || 0,
+    completedSubtaskCount: task.completedSubtaskCount || 0,
+    tagColor: "bg-blue-100 text-blue-700",
+    prioColor: task.priority === "HIGH" || task.priority === "ALTA"
+      ? "bg-red-100 text-red-700"
+      : task.priority === "LOW" || task.priority === "BAIXA"
+        ? "bg-green-100 text-green-700" : "bg-yellow-100 text-yellow-700",
   };
-
-  return (
-    <div ref={setNodeRef} style={style} {...attributes} {...listeners}>
-      <ConteudoCard tarefa={tarefa} isDragging={isDragging} />
-    </div>
-  );
-}
-
-function ColunaKanban({ coluna, tarefas, onAdicionarTarefa }) {
-  const { setNodeRef, isOver } = useDroppable({ id: coluna });
-
-  return (
-    <div className="bg-gray-100/50 rounded-xl w-80 flex-shrink-0 flex flex-col max-h-full border border-gray-200">
-      <div className="p-4 flex justify-between items-center">
-        <h3 className="font-bold text-gray-700 flex items-center gap-2">
-          {coluna}
-          <span className="bg-gray-200 text-gray-600 text-xs py-0.5 px-2 rounded-full">{tarefas.length}</span>
-        </h3>
-      </div>
-
-      <SortableContext items={tarefas.map(t => t.id)} strategy={verticalListSortingStrategy}>
-        <div 
-          ref={setNodeRef} 
-          className={`p-3 flex-1 overflow-y-auto space-y-3 min-h-[150px] transition-colors duration-200 ${isOver ? 'bg-red-50/50' : ''}`}
-        >
-          {tarefas.map(tarefa => <CardTarefa key={tarefa.id} tarefa={tarefa} />)}
-          
-          <button 
-            onClick={() => onAdicionarTarefa(coluna)}
-            className="w-full py-2 flex items-center justify-center gap-2 text-sm text-gray-500 hover:text-gray-800 hover:bg-white rounded-lg border border-transparent hover:border-gray-200 transition-all mt-2"
-          >
-            + Adicionar Tarefa
-          </button>
-        </div>
-      </SortableContext>
-    </div>
-  );
 }
 
 export default function PaginaProjeto() {
-  const { nome } = useParams(); 
+  const { id } = useParams();
   const navigate = useNavigate();
-  
+  const { showToast } = useToast();
+
   const [abaAtiva, setAbaAtiva] = useState("quadro");
   const [tarefas, setTarefas] = useState([]);
+  const [colunas, setColunas] = useState([]);
+  const [boardId, setBoardId] = useState(null);
   const [carregando, setCarregando] = useState(true);
   const [tarefaAtiva, setTarefaAtiva] = useState(null);
-  const [nomeProjeto, setNomeProjeto] = useState("Carregando..."); 
-  
+  const [tarefaDetalhada, setTarefaDetalhada] = useState(null);
+  const [nomeProjeto, setNomeProjeto] = useState("Carregando...");
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [tarefaEditandoId, setTarefaEditandoId] = useState(null);
   const [novaTarefa, setNovaTarefa] = useState({
     titulo: "",
-    tag: "DEV",
+    descricao: "",
+    tag: "GERAL",
     prioridade: "MÉDIA",
-    status: "A Fazer",
-    data: ""
+    taskGroupId: "",
+    data: "",
+    assigneeEmail: "",
+    assigneeEmails: [],
   });
+  const [emailResponsavel, setEmailResponsavel] = useState("");
+  const [validandoResponsavel, setValidandoResponsavel] = useState(false);
 
-  const colunas = ["A Fazer", "Em Andamento", "Concluída"];
-
-  const formatarTarefa = (t) => ({
-    id: t.id,
-    titulo: t.title || t.titulo,
-    status: t.status || "A Fazer",
-    tag: t.tag || "DEV",
-    prioridade: t.priority || t.prioridade || "MÉDIA",
-    data: t.dueDate ? new Date(t.dueDate).toLocaleDateString('pt-BR', { day: '2-digit', month: 'short' }) : "Sem data",
-    responsavel: "US",
-    tagColor: "bg-blue-100 text-blue-700", 
-    prioColor: (t.priority === "ALTA" || t.prioridade === "ALTA") ? "bg-red-100 text-red-700" : "bg-yellow-100 text-yellow-700",
-    respColor: "bg-blue-600"
-  });
+  const carregarTarefas = useCallback(async () => {
+    const response = await api.get(`/projects/${id}/task`);
+    setTarefas(response.data.map(formatarTarefa));
+  }, [id]);
 
   useEffect(() => {
+    let active = true;
     const buscarDados = async () => {
+      setCarregando(true);
       try {
-        setCarregando(true);
-        
-        try {
-          const projetoResponse = await api.get(`/projects/${nome}`);
-          const nomeReal = projetoResponse.data.name || projetoResponse.data.nome || projetoResponse.data.title || "Projeto Sem Nome";
-          setNomeProjeto(nomeReal);
-        } catch (err) {
-          console.error("Erro ao buscar dados do projeto:", err);
-          setNomeProjeto("Projeto"); 
+        const [projectResponse, boardsResponse, tasksResponse] = await Promise.all([
+          api.get(`/projects/${id}`),
+          api.get(`/boards/project/${id}`),
+          api.get(`/projects/${id}/task`),
+        ]);
+        if (!active) return;
+
+        setNomeProjeto(projectResponse.data.name || projectResponse.data.nome || "Projeto");
+        setTarefas(tasksResponse.data.map(formatarTarefa));
+
+        const boardsData = boardsResponse.data;
+        const boards = Array.isArray(boardsData) ? boardsData : (boardsData.boards || []);
+        const board = boards.find((item) => !item.isArchived);
+        if (!board) {
+          setColunas([]);
+          setBoardId(null);
+          return;
         }
 
-        const tarefasResponse = await api.get(`/projects/${nome}/tasks`);
-        setTarefas(tarefasResponse.data.map(formatarTarefa));
-        
+        setBoardId(board.id);
+        const columnsResponse = await api.get(`/task_group/board/${board.id}`);
+        if (active) {
+          setColunas(columnsResponse.data.map((column) => ({
+            id: column.id,
+            name: column.name,
+            boardId: column.boardId,
+          })));
+        }
       } catch (error) {
-        console.error("Erro geral ao carregar página:", error);
+        console.error("Erro ao carregar dados do projeto:", error);
+        if (active) showToast("Não foi possível carregar o quadro do projeto.", "error");
       } finally {
-        setCarregando(false);
+        if (active) setCarregando(false);
       }
     };
 
-    if (nome) buscarDados();
-  }, [nome]);
+    if (id) buscarDados();
+    return () => { active = false; };
+  }, [id, showToast]);
 
   const sensors = useSensors(
     useSensor(PointerSensor, { activationConstraint: { distance: 5 } }),
-    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates })
+    useSensor(KeyboardSensor, { coordinateGetter: sortableKeyboardCoordinates }),
   );
 
-  const abrirModalNovaTarefa = (statusInicial = "A Fazer") => {
-    setNovaTarefa({ ...novaTarefa, status: statusInicial, titulo: "" });
+  const abrirModalNovaTarefa = (coluna = colunas[0]) => {
+    setTarefaEditandoId(null);
+    setNovaTarefa({
+      titulo: "",
+      descricao: "",
+      tag: "GERAL",
+      prioridade: "MÉDIA",
+      taskGroupId: coluna?.id || "",
+      data: "",
+      assigneeEmail: "",
+      assigneeEmails: [],
+    });
+    setEmailResponsavel("");
     setIsModalOpen(true);
   };
 
-  const handleCriarTarefa = async (e) => {
-    e.preventDefault();
+  const abrirModalEditarTarefa = (tarefa) => {
+    setTarefaEditandoId(tarefa.id);
+    setNovaTarefa({
+      titulo: tarefa.titulo,
+      descricao: tarefa.descricao,
+      tag: tarefa.tag,
+      prioridade: tarefa.prioridade,
+      taskGroupId: tarefa.taskGroupId,
+      data: tarefa.dataInput,
+      assigneeEmail: tarefa.assigneeEmail,
+      assigneeEmails: tarefa.assigneeEmails,
+    });
+    setEmailResponsavel("");
+    setIsModalOpen(true);
+  };
+
+  const handleAdicionarResponsavel = async () => {
+    const email = emailResponsavel.trim();
+    if (!email || validandoResponsavel) return;
+
+    setValidandoResponsavel(true);
+    try {
+      const usuario = await searchUserByEmail(email);
+      if (!usuario?.id || !usuario.email) {
+        showToast("Usuário não encontrado no banco de dados.", "error");
+        return;
+      }
+
+      if (novaTarefa.assigneeEmails.some(
+        (assignee) => assignee.toLowerCase() === usuario.email.toLowerCase(),
+      )) {
+        showToast("Este usuário já está atribuído à tarefa.", "error");
+        return;
+      }
+
+      setNovaTarefa((current) => ({
+        ...current,
+        assigneeEmails: [...current.assigneeEmails, usuario.email],
+      }));
+      setEmailResponsavel("");
+    } catch (error) {
+      console.error("Erro ao buscar usuário para atribuição:", error);
+      showToast(error.response?.status === 404
+        ? "Usuário não encontrado no banco de dados."
+        : "Não foi possível validar o usuário.", "error");
+    } finally {
+      setValidandoResponsavel(false);
+    }
+  };
+
+  const handleRemoverResponsavel = (email) => {
+    setNovaTarefa((current) => ({
+      ...current,
+      assigneeEmails: current.assigneeEmails.filter(
+        (assignee) => assignee.toLowerCase() !== email.toLowerCase(),
+      ),
+    }));
+  };
+
+  const handleSalvarTarefa = async (event) => {
+    event.preventDefault();
     if (!novaTarefa.titulo.trim()) return;
 
+    const coluna = colunas.find((item) => item.id === novaTarefa.taskGroupId);
+    const payload = {
+      title: novaTarefa.titulo.trim(),
+      description: novaTarefa.descricao.trim() || null,
+      status: coluna?.name,
+      taskGroupId: novaTarefa.taskGroupId || null,
+      boardId: boardId || null,
+      tag: novaTarefa.tag.trim() || "GERAL",
+      priority: priorityMap[novaTarefa.prioridade] || "MEDIUM",
+      dueDate: novaTarefa.data ? `${novaTarefa.data}T12:00:00` : null,
+      projectId: id,
+      position: 0,
+      assigneeEmail: novaTarefa.assigneeEmails[0] || null,
+      assigneeEmails: novaTarefa.assigneeEmails,
+    };
+
     try {
-      const payload = { 
-        title: novaTarefa.titulo, 
-        status: novaTarefa.status,
-        tag: novaTarefa.tag,
-        priority: novaTarefa.prioridade,
-        dueDate: novaTarefa.data ? new Date(novaTarefa.data + "T12:00:00Z").toISOString() : null,
-        projectId: nome 
-      };
-      
-      const response = await api.post("/tasks", payload);
-      setTarefas([...tarefas, formatarTarefa(response.data)]);
-      setIsModalOpen(false); 
+      if (tarefaEditandoId) {
+        await api.put(`/task/${tarefaEditandoId}`, payload);
+      } else {
+        await api.post("/task", payload);
+      }
+      await carregarTarefas();
+      setIsModalOpen(false);
     } catch (error) {
-      console.error("Erro ao criar tarefa:", error.response?.data || error.message);
-      const msgErro = error.response?.data?.message || "Verifique o console.";
-      alert(`Erro ao criar tarefa: ${msgErro}`);
+      console.error("Erro ao salvar tarefa:", error);
+      const errorMessage = error.response?.data?.message || error.response?.data;
+      if (error.response?.status === 400 && String(errorMessage).toLowerCase().includes("usuário não encontrado")) {
+        showToast("Usuário não encontrado.", "error");
+      } else {
+        showToast(typeof errorMessage === "string" ? errorMessage : "Erro ao salvar a tarefa.", "error");
+      }
+    }
+  };
+
+  const handleDeletarTarefa = async (taskId) => {
+    if (!window.confirm("Excluir esta tarefa permanentemente?")) return;
+    try {
+      await api.delete(`/task/${taskId}`);
+      setTarefas((current) => current.filter((task) => task.id !== taskId));
+    } catch (error) {
+      console.error("Erro ao excluir tarefa:", error);
+      showToast("Não foi possível excluir a tarefa.", "error");
+    }
+  };
+
+  const handleArquivarTarefa = async (taskId) => {
+    try {
+      await api.patch(`/task/${taskId}/archived`);
+      setTarefas((current) => current.map((task) => (
+        task.id === taskId ? { ...task, isArchived: true } : task
+      )));
+    } catch (error) {
+      console.error("Erro ao arquivar tarefa:", error);
+      showToast("Não foi possível arquivar a tarefa.", "error");
+    }
+  };
+
+  const handleRestaurarTarefa = async (taskId) => {
+    try {
+      await api.patch(`/task/${taskId}/activate`);
+      setTarefas((current) => current.map((task) => (
+        task.id === taskId ? { ...task, isArchived: false } : task
+      )));
+    } catch (error) {
+      console.error("Erro ao restaurar tarefa:", error);
+      showToast("Não foi possível restaurar a tarefa.", "error");
     }
   };
 
   const handleDeletarProjeto = async () => {
-    const confirmacao = window.confirm("Tem certeza que deseja excluir este projeto? Todas as tarefas serão apagadas permanentemente.");
-    if (!confirmacao) return;
-
+    if (!window.confirm("Excluir este projeto?")) return;
     try {
-      await api.delete(`/projects/${nome}`);
-      alert("Projeto excluído com sucesso!");
+      await api.delete(`/projects/${id}`);
       navigate("/dashboard");
     } catch (error) {
-      console.error("Erro ao deletar projeto:", error.response?.data || error.message);
-      alert("Não foi possível excluir o projeto.");
+      console.error("Erro ao excluir projeto:", error);
+      showToast("Erro ao excluir o projeto.", "error");
     }
   };
 
   const handleDragStart = (event) => {
-    setTarefaAtiva(tarefas.find(t => t.id === event.active.id));
+    setTarefaAtiva(tarefas.find((task) => task.id === event.active.id) || null);
   };
 
   const handleDragEnd = async (event) => {
@@ -207,114 +305,146 @@ export default function PaginaProjeto() {
     const { active, over } = event;
     if (!over) return;
 
-    const tarefaId = active.id;
-    const overId = over.id;
-    const isOverAColuna = colunas.includes(overId);
+    const draggedTask = tarefas.find((task) => task.id === active.id);
+    const targetColumn = colunas.find((column) => column.id === over.id);
+    const targetTask = tarefas.find((task) => task.id === over.id);
+    const nextTaskGroupId = targetColumn?.id || targetTask?.taskGroupId;
+    const nextColumn = colunas.find((column) => column.id === nextTaskGroupId);
+    if (!draggedTask || !nextColumn || draggedTask.taskGroupId === nextColumn.id) return;
 
-    let novaTarefaObj = null;
-    let novaColuna = "";
+    setTarefas((current) => current.map((task) => (
+      task.id === draggedTask.id
+        ? { ...task, taskGroupId: nextColumn.id, status: nextColumn.name }
+        : task
+    )));
 
-    setTarefas((tarefasAtuais) => {
-      const tarefaAtivaIndex = tarefasAtuais.findIndex((t) => t.id === tarefaId);
-      if (tarefaAtivaIndex === -1) return tarefasAtuais;
-
-      if (isOverAColuna) {
-        novaColuna = overId;
-        const novasTarefas = [...tarefasAtuais];
-        novasTarefas[tarefaAtivaIndex] = { ...novasTarefas[tarefaAtivaIndex], status: overId };
-        novaTarefaObj = novasTarefas[tarefaAtivaIndex];
-        return novasTarefas;
-      }
-
-      const tarefaOverIndex = tarefasAtuais.findIndex((t) => t.id === overId);
-      novaColuna = tarefasAtuais[tarefaOverIndex].status;
-      const novasTarefas = [...tarefasAtuais];
-      novasTarefas[tarefaAtivaIndex] = { ...novasTarefas[tarefaAtivaIndex], status: novaColuna };
-      novaTarefaObj = novasTarefas[tarefaAtivaIndex];
-
-      return arrayMove(novasTarefas, tarefaAtivaIndex, tarefaOverIndex);
-    });
-
-    if (novaTarefaObj && novaColuna) {
+    try {
+      await api.patch(`/task/${draggedTask.id}/move`, { taskGroupId: nextColumn.id });
+    } catch (error) {
+      console.error("Erro ao persistir a coluna da tarefa:", error);
+      showToast("Não foi possível mover a tarefa. O quadro será atualizado.", "error");
       try {
-        await api.patch(`/tasks/${tarefaId}`, { status: novaColuna });
-      } catch (error) {
-        console.error("Erro ao atualizar status no backend:", error);
+        await carregarTarefas();
+      } catch (reloadError) {
+        console.error("Erro ao recarregar tarefas após falha ao mover:", reloadError);
       }
     }
   };
 
+  const tarefasAtivas = tarefas.filter((task) => !task.isArchived);
+  const tarefasArquivadas = tarefas.filter((task) => task.isArchived);
+
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
-      
       {isModalOpen && (
-        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50">
-          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6">
-            <h2 className="text-lg font-bold text-gray-800 mb-4">Criar Nova Tarefa</h2>
-            <form onSubmit={handleCriarTarefa} className="space-y-4">
-              
+        <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
+            <h2 className="text-lg font-bold text-gray-800 mb-4">
+              {tarefaEditandoId ? "Editar Tarefa" : "Criar Nova Tarefa"}
+            </h2>
+            <form onSubmit={handleSalvarTarefa} className="space-y-4">
               <div>
                 <label className="block text-sm font-medium text-gray-700 mb-1">Título da Tarefa</label>
-                <input 
-                  type="text" 
+                <input
+                  type="text"
                   required
                   value={novaTarefa.titulo}
-                  onChange={(e) => setNovaTarefa({...novaTarefa, titulo: e.target.value})}
-                  className="w-full border border-gray-300 rounded-lg p-2 focus:ring-red-500 focus:border-red-500 outline-none"
-                  placeholder="Ex: Corrigir bug de login"
-                />
-              </div>
-
-              <div className="grid grid-cols-2 gap-4">
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Tag</label>
-                  <select 
-                    value={novaTarefa.tag}
-                    onChange={(e) => setNovaTarefa({...novaTarefa, tag: e.target.value})}
-                    className="w-full border border-gray-300 rounded-lg p-2 focus:ring-red-500 outline-none bg-white"
-                  >
-                    <option value="DEV">DEV</option>
-                    <option value="DESIGN">DESIGN</option>
-                    <option value="MKT">MKT</option>
-                  </select>
-                </div>
-                <div>
-                  <label className="block text-sm font-medium text-gray-700 mb-1">Prioridade</label>
-                  <select 
-                    value={novaTarefa.prioridade}
-                    onChange={(e) => setNovaTarefa({...novaTarefa, prioridade: e.target.value})}
-                    className="w-full border border-gray-300 rounded-lg p-2 focus:ring-red-500 outline-none bg-white"
-                  >
-                    <option value="BAIXA">BAIXA</option>
-                    <option value="MÉDIA">MÉDIA</option>
-                    <option value="ALTA">ALTA</option>
-                  </select>
-                </div>
-              </div>
-
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-1">Data de Entrega</label>
-                <input 
-                  type="date" 
-                  value={novaTarefa.data}
-                  onChange={(e) => setNovaTarefa({...novaTarefa, data: e.target.value})}
+                  onChange={(event) => setNovaTarefa({ ...novaTarefa, titulo: event.target.value })}
                   className="w-full border border-gray-300 rounded-lg p-2 focus:ring-red-500 outline-none"
                 />
               </div>
-
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Descrição</label>
+                <textarea
+                  value={novaTarefa.descricao}
+                  onChange={(event) => setNovaTarefa({ ...novaTarefa, descricao: event.target.value })}
+                  className="w-full border border-gray-300 rounded-lg p-2 outline-none"
+                  rows={3}
+                />
+              </div>
+              <div className="grid grid-cols-2 gap-4">
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Tag</label>
+                  <input
+                    type="text"
+                    maxLength={50}
+                    placeholder="Ex.: DEV, urgente, revisão"
+                    value={novaTarefa.tag}
+                    onChange={(event) => setNovaTarefa({ ...novaTarefa, tag: event.target.value })}
+                    className="w-full border border-gray-300 rounded-lg p-2 outline-none"
+                  />
+                </div>
+                <div>
+                  <label className="block text-sm font-medium text-gray-700 mb-1">Prioridade</label>
+                  <select value={novaTarefa.prioridade} onChange={(event) => setNovaTarefa({ ...novaTarefa, prioridade: event.target.value })} className="w-full border border-gray-300 rounded-lg p-2 outline-none bg-white">
+                    <option value="BAIXA">BAIXA</option><option value="MÉDIA">MÉDIA</option><option value="ALTA">ALTA</option>
+                  </select>
+                </div>
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Data de Entrega</label>
+                <input type="date" value={novaTarefa.data} onChange={(event) => setNovaTarefa({ ...novaTarefa, data: event.target.value })} className="w-full border border-gray-300 rounded-lg p-2 outline-none" />
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Responsáveis</label>
+                <div className="flex gap-2">
+                  <input
+                    type="email"
+                    placeholder="Digite o e-mail cadastrado"
+                    value={emailResponsavel}
+                    onChange={(event) => setEmailResponsavel(event.target.value)}
+                    onKeyDown={(event) => {
+                      if (event.key === "Enter") {
+                        event.preventDefault();
+                        handleAdicionarResponsavel();
+                      }
+                    }}
+                    className="min-w-0 flex-1 border border-gray-300 rounded-lg p-2 outline-none text-sm"
+                  />
+                  <button
+                    type="button"
+                    onClick={handleAdicionarResponsavel}
+                    disabled={validandoResponsavel || !emailResponsavel.trim()}
+                    className="rounded-lg bg-blue-600 px-3 text-sm font-semibold text-white transition-colors hover:bg-blue-700 disabled:cursor-wait disabled:opacity-50"
+                  >
+                    {validandoResponsavel ? "Buscando..." : "Adicionar"}
+                  </button>
+                </div>
+                {novaTarefa.assigneeEmails.length > 0 ? (
+                  <ul className="mt-3 flex flex-wrap gap-2">
+                    {novaTarefa.assigneeEmails.map((email) => (
+                      <li key={email} className="flex items-center gap-2 rounded-full bg-blue-50 py-1 pl-3 pr-1 text-xs font-medium text-blue-800">
+                        <span>{email}</span>
+                        <button
+                          type="button"
+                          onClick={() => handleRemoverResponsavel(email)}
+                          aria-label={`Remover ${email} dos responsáveis`}
+                          className="rounded-full p-1 text-blue-500 transition-colors hover:bg-blue-100 hover:text-red-600"
+                        >
+                          ×
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <p className="mt-2 text-xs text-gray-400">Nenhum responsável selecionado.</p>
+                )}
+              </div>
+              <div>
+                <label className="block text-sm font-medium text-gray-700 mb-1">Coluna</label>
+                <select
+                  required
+                  value={novaTarefa.taskGroupId}
+                  onChange={(event) => setNovaTarefa({ ...novaTarefa, taskGroupId: event.target.value })}
+                  className="w-full border border-gray-300 rounded-lg p-2 outline-none bg-white"
+                >
+                  {colunas.map((column) => <option key={column.id} value={column.id}>{column.name}</option>)}
+                </select>
+              </div>
               <div className="flex justify-end gap-3 mt-6">
-                <button 
-                  type="button" 
-                  onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
-                >
-                  Cancelar
-                </button>
-                <button 
-                  type="submit" 
-                  className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold transition-colors"
-                >
-                  Criar Tarefa
+                <button type="button" onClick={() => setIsModalOpen(false)} className="px-4 py-2 text-gray-600 hover:bg-gray-100 rounded-lg">Cancelar</button>
+                <button type="submit" className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg font-semibold">
+                  {tarefaEditandoId ? "Salvar" : "Criar"}
                 </button>
               </div>
             </form>
@@ -322,48 +452,42 @@ export default function PaginaProjeto() {
         </div>
       )}
 
+      {tarefaDetalhada && (
+        <TaskDetailsModal
+          tarefa={tarefaDetalhada}
+          onClose={() => setTarefaDetalhada(null)}
+          onUpdated={carregarTarefas}
+        />
+      )}
+
       <header className="bg-white border-b border-gray-200 px-8 py-4 flex justify-between items-center">
         <div className="flex items-center gap-4">
-          <button onClick={() => navigate("/dashboard")} className="p-2 hover:bg-gray-100 rounded-full transition-colors text-gray-500">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18"></path></svg>
+          <button onClick={() => navigate("/dashboard")} className="p-2 hover:bg-gray-100 rounded-full text-gray-500" aria-label="Voltar ao dashboard">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M10 19l-7-7m0 0l7-7m-7 7h18" /></svg>
           </button>
           <div>
             <h1 className="text-xl font-bold text-gray-800">{nomeProjeto}</h1>
             <p className="text-xs text-gray-500">Visão Geral do Projeto</p>
           </div>
         </div>
-        
         <div className="flex items-center gap-3">
-          <button 
-            onClick={handleDeletarProjeto}
-            className="text-red-600 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg text-sm font-semibold transition-colors border border-red-200"
-          >
-            Excluir Projeto
-          </button>
-
-          <button 
-            onClick={() => abrirModalNovaTarefa("A Fazer")}
-            className="bg-red-600 hover:bg-red-700 text-white px-4 py-2 rounded-lg text-sm font-semibold transition-colors shadow-sm"
-          >
-            + Nova Tarefa
-          </button>
+          <button onClick={handleDeletarProjeto} className="text-red-600 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg text-sm font-semibold border border-red-200">Excluir Projeto</button>
+          <button onClick={() => abrirModalNovaTarefa()} disabled={colunas.length === 0} className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">+ Nova Tarefa</button>
         </div>
       </header>
 
       <div className="bg-white border-b border-gray-200 px-8 pt-4 flex gap-6">
         {[
-          { id: "quadro", label: "Quadro", icon: "M4 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2V6zM14 6a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2V6zM4 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2H6a2 2 0 01-2-2v-2zM14 16a2 2 0 012-2h2a2 2 0 012 2v2a2 2 0 01-2 2h-2a2 2 0 01-2-2v-2z" },
-          { id: "lista", label: "Lista", icon: "M4 6h16M4 10h16M4 14h16M4 18h16" },
-          { id: "cronograma", label: "Cronograma", icon: "M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z" }
-        ].map(aba => (
-          <button 
+          { id: "quadro", label: "Quadro" },
+          { id: "arquivadas", label: "Tarefas Arquivadas" },
+        ].map((aba) => (
+          <button
             key={aba.id}
             onClick={() => setAbaAtiva(aba.id)}
             className={`flex items-center gap-2 pb-3 px-1 border-b-2 font-medium text-sm transition-colors ${
-              abaAtiva === aba.id ? 'border-red-500 text-red-600' : 'border-transparent text-gray-500 hover:text-gray-700'
+              abaAtiva === aba.id ? "border-red-500 text-red-600" : "border-transparent text-gray-500 hover:text-gray-700"
             }`}
           >
-            <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d={aba.icon}></path></svg>
             {aba.label}
           </button>
         ))}
@@ -371,50 +495,50 @@ export default function PaginaProjeto() {
 
       <main className="flex-1 p-8 overflow-x-auto bg-gray-50">
         {carregando ? (
-          <div className="text-gray-500 font-medium">Buscando informações do servidor...</div>
+          <div className="text-gray-500 font-medium">Buscando informações...</div>
+        ) : abaAtiva === "quadro" ? (
+          colunas.length === 0 ? (
+            <p className="text-gray-500">Este projeto ainda não possui colunas ativas.</p>
+          ) : (
+            <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
+              <div className="flex gap-6 items-start h-full">
+                {colunas.map((coluna) => (
+                  <KanbanColumn
+                    key={coluna.id}
+                    coluna={coluna}
+                    tarefas={tarefasAtivas.filter((task) => task.taskGroupId === coluna.id)}
+                    onAdicionarTarefa={abrirModalNovaTarefa}
+                    onEditar={abrirModalEditarTarefa}
+                    onExcluir={handleDeletarTarefa}
+                    onArquivar={handleArquivarTarefa}
+                    onDetalhes={setTarefaDetalhada}
+                  />
+                ))}
+              </div>
+              <DragOverlay>
+                {tarefaAtiva ? <TaskCard tarefa={tarefaAtiva} isDragging /> : null}
+              </DragOverlay>
+            </DndContext>
+          )
         ) : (
-          <>
-            {abaAtiva === "quadro" && (
-              <DndContext sensors={sensors} collisionDetection={closestCorners} onDragStart={handleDragStart} onDragEnd={handleDragEnd}>
-                <div className="flex gap-6 items-start h-full">
-                  {colunas.map(coluna => {
-                    const tarefasDaColuna = tarefas.filter(t => t.status === coluna);
-                    return (
-                      <ColunaKanban 
-                        key={coluna} 
-                        coluna={coluna} 
-                        tarefas={tarefasDaColuna} 
-                        onAdicionarTarefa={abrirModalNovaTarefa} 
-                      />
-                    );
-                  })}
-
-                  <button className="w-80 flex-shrink-0 h-32 border-2 border-dashed border-gray-300 rounded-xl flex flex-col items-center justify-center text-gray-500 hover:bg-gray-100 hover:border-gray-400 hover:text-gray-700 transition-colors">
-                    <span className="text-2xl mb-1">+</span>
-                    <span className="font-medium text-sm">Adicionar Coluna</span>
-                  </button>
-                </div>
-
-                <DragOverlay>
-                  {tarefaAtiva ? <ConteudoCard tarefa={tarefaAtiva} isDragging={true} /> : null}
-                </DragOverlay>
-              </DndContext>
-            )}
-
-            {abaAtiva === "lista" && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
-                <h3 className="text-lg font-bold text-gray-700 mb-2">Visão em Lista</h3>
-                <p>Aqui seria exibida uma tabela com todas as tarefas.</p>
+          <div className="max-w-4xl mx-auto">
+            <h3 className="text-lg font-bold text-gray-700 mb-6">Tarefas Arquivadas ({tarefasArquivadas.length})</h3>
+            {tarefasArquivadas.length === 0 ? (
+              <p className="text-gray-500">Nenhuma tarefa arquivada neste projeto.</p>
+            ) : (
+              <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                {tarefasArquivadas.map((tarefa) => (
+                  <TaskCard
+                    key={tarefa.id}
+                    tarefa={tarefa}
+                    isArchivedView
+                    onExcluir={handleDeletarTarefa}
+                    onRestaurar={handleRestaurarTarefa}
+                  />
+                ))}
               </div>
             )}
-
-            {abaAtiva === "cronograma" && (
-              <div className="bg-white rounded-xl shadow-sm border border-gray-200 p-8 text-center text-gray-500">
-                <h3 className="text-lg font-bold text-gray-700 mb-2">Cronograma (Gantt)</h3>
-                <p>Aqui seria exibido o gráfico de Gantt com os prazos.</p>
-              </div>
-            )}
-          </>
+          </div>
         )}
       </main>
     </div>

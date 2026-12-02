@@ -2,6 +2,13 @@ import { useState } from "react";
 import { Link } from "react-router";
 import AuthCard from "../components/authCard/AuthCard";
 import FormField from "../components/formField/FormField";
+import { useNavigate } from "react-router";
+import { registerUser } from "../services/userService";
+import { useAsync } from "../hooks/useAsync";
+import { useToast } from "../hooks/useToast";
+import { validateForm } from "../utils/auth/validateForm";
+import Spinner from "../components/ui/Spinner";
+import ErrorMessage from "../components/ui/ErrorMessage";
 
 export default function Register() {
 
@@ -11,37 +18,49 @@ export default function Register() {
         password: ""
     });
 
+    const navigate = useNavigate();
+    const { showToast } = useToast();
+
+    const {
+        executar: execute,
+        loading,
+        erro: apiError
+    } = useAsync(registerUser);
+
+
+    const [fieldErrors, setFieldErrors] = useState({});
+
     const handleFormChange = (field) => (e) => {
-    setForm((prev) => ({
-      ...prev,
-      [field]: e.target.value,
-    }));
+
+        setForm((prev) => ({
+            ...prev,
+            [field]: e.target.value
+        }));
+
+        setFieldErrors((prev) => ({
+            ...prev,
+            [field]: undefined
+        }));
     };
 
     const handleSubmit = async (e) => {
-    e.preventDefault();
 
-    try {
-        const response = await fetch("http://localhost:8080/api/v1/users", {
-            method: "POST",
-            headers: {
-                "Content-Type": "application/json"
-            },
-            body: JSON.stringify(form)
-        });
+        e.preventDefault();
 
-        if (!response.ok) {
-            throw new Error("Erro ao realizar cadastro");
+        const validationErrors = validateForm(form);
+        setFieldErrors(validationErrors);
+
+        if (Object.keys(validationErrors).length > 0){
+            return
         }
 
-        const data = await response.json();
+        const result = await execute(form);
+        if (result !== undefined) {
+            showToast("Cadastro realizado com sucesso!");
+            navigate("/login");
+        }
+    };
 
-        console.log("Cadastro realizado:", data);
-
-    } catch (error) {
-        console.error("Erro:", error);
-    }
-};
     return (
         <div
             className="
@@ -49,10 +68,12 @@ export default function Register() {
                 items-center
                 justify-center
                 bg-red-500
-                min-h-screen"
+                min-h-screen
+            "
         >
             <AuthCard>
-                <form onSubmit={handleSubmit}>
+                <form onSubmit={handleSubmit} noValidate className="w-full">
+
                     <FormField
                         label="usuário"
                         type="text"
@@ -61,6 +82,8 @@ export default function Register() {
                         value={form.username}
                         onChange={handleFormChange("username")}
                         icon="fa-user"
+                        error={fieldErrors.username}
+                        disabled={loading}
                     />
 
                     <FormField
@@ -71,6 +94,8 @@ export default function Register() {
                         value={form.email}
                         onChange={handleFormChange("email")}
                         icon="fa-envelope"
+                        error={fieldErrors.email}
+                        disabled={loading}
                     />
 
                     <FormField
@@ -81,7 +106,15 @@ export default function Register() {
                         value={form.password}
                         onChange={handleFormChange("password")}
                         icon="fa-lock"
+                        error={fieldErrors.password}
+                        disabled={loading}
                     />
+
+                    {apiError && (
+                        <div className="mt-3">
+                            <ErrorMessage mensagem={apiError} />
+                        </div>
+                    )}
 
                     <button
                         id="btnCadastrar"
@@ -96,10 +129,27 @@ export default function Register() {
                             transition-colors
                             cursor-pointer
                             mt-3
+                            flex
+                            items-center
+                            justify-center
+                            gap-2
+                            disabled:opacity-70
+                            disabled:cursor-not-allowed
                         "
                         type="submit"
-                        >
-                        CADASTRAR
+                        disabled={loading}
+                    >
+                        {loading ? (
+                            <>
+                                <Spinner
+                                    tamanho="h-4 w-4"
+                                    cor="border-white/40 border-t-white"
+                                />
+                                CADASTRANDO...
+                            </>
+                        ) : (
+                            "CADASTRAR"
+                        )}
                     </button>
                 </form>
 
