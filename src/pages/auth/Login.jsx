@@ -4,6 +4,7 @@ import { Link,  useNavigate } from "react-router"
 import AuthCard from "../../components/auth/AuthCard";
 import FormField from "../../components/auth/FormField";
 import { setAuthToken } from "../../services/storage/auth";
+import { setUsername, setUserEmail, setUserId } from "../../services/storage/userInfo" 
 import { useToast } from "../../hooks/useToast";
 
 export default function Login(){
@@ -30,11 +31,15 @@ export default function Login(){
         e.preventDefault();
 
         try{
+
             const response = await loginUser(form);
+
             setAuthToken(response.accessToken);
+            setUserId(response.id);
+            setUsername(response.username);
+            setUserEmail(response.email);
             console.log("Usuário logado!", response);
             showToast("Cadastro realizado com sucesso!");
-
             navigate(destination);
         }
         catch (error) {

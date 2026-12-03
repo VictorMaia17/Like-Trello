@@ -82,7 +82,7 @@ function App() {
         />
 
         <Route
-          path="/usuario/editar"
+          path="/perfil"
           element={<EditProfile/>}
         />
 

@@ -1,15 +1,21 @@
-import { Link } from "react-router";
+import { Link, useNavigate } from "react-router";
 import { useState } from "react";
+import { useToast } from "../../hooks/useToast";
+import { getUserId, getUsername, getUserEmail } from "../../services/storage/userInfo";
 import profileImage from "../../assets/profile.png";
 import leftArrowImage from "../../assets/leftArrow.png"
 import FormField from "../../components/editProfile/FormField";
+import { editUserInfo } from "../../services/userService";
 
 export default function EditProfile() {
 
+    const { showToast } = useToast();
+    const navigate = useNavigate();
+    const destination = "/dashboard";
+
     const [form, setForm] = useState({
-        username: "",
-        email: "",
-        password: ""
+        username: getUsername(),
+        email: getUserEmail(),
     });
 
     const handleFormChange = (field) => (e) => {
@@ -20,6 +26,29 @@ export default function EditProfile() {
         }));
 
     };
+
+    const handleSubmit = async (e) => {
+
+        e.preventDefault();
+
+        try{
+
+            console.log(getUserId());
+            const response = await editUserInfo(
+                getUserId(),
+                {
+                    username: form.username,
+                    email: form.email
+                });
+
+            console.log("atualização realizada!", response);
+            showToast("informações atualizadas com sucesso!");
+            navigate(destination);
+        }
+        catch (error) {
+            console.error("Erro ao realizar edição", error);
+        }
+    }
 
     return (
         <div className="min-h-screen bg-black text-white">
@@ -51,40 +80,42 @@ export default function EditProfile() {
 
             </div>
 
-            <div className="flex flex-col justify-center items-center gap-4 mt-30 px-100">
+            <div className="flex flex-col items-center mt-10">
 
                 <div>
-                    <img src={profileImage} alt="profile" className="w-30" />
+                    <img src={profileImage} alt="profile" className="w-30 pb-5" />
                 </div>
 
-                <FormField 
-                    label={"Nome"}
-                    type={"text"}
-                    id={"usernameId"}
-                    value={form.username}
-                    onChange={handleFormChange("username")}
-                 />
-                <FormField 
-                    label={"E-mail"} 
-                    type={"email"}
-                    id={"emailId"}
-                    value={form.email}
-                    onChange={handleFormChange("email")}                
-                />
-                <FormField 
-                    label={"Nova senha"}
-                    type={"password"}
-                    id={"passwordId"}
-                    value={form.password}
-                    onChange={handleFormChange("password")}
+                <form onSubmit={handleSubmit} className="w-full max-w-lg">
+
+                    <div className="flex flex-col gap-6">
+
+                    <FormField 
+                        label={"Nome"}
+                        type={"text"}
+                        id={"usernameId"}
+                        value={form.username}
+                        onChange={handleFormChange("username")}
+                    />
+                    <FormField 
+                        label={"E-mail"} 
+                        type={"email"}
+                        id={"emailId"}
+                        value={form.email}
+                        onChange={handleFormChange("email")}                
                     />
 
-                <button
-                    type="submit"
-                    className="w-full bg-[#E9000B] text-white font-semibold py-3 rounded-lg hover:bg-red-700 transition-colors cursor-pointer"
-                >
-                    Salvar alterações
-                </button>
+                    <button
+                        type="submit"
+                        className="w-full bg-[#E9000B] text-white font-semibold py-3 rounded-lg hover:bg-red-700 transition-colors cursor-pointer"
+                    >
+                        Salvar alterações
+                    </button>
+
+                    </div>
+
+                </form>
+
             </div>
         </div>
     );

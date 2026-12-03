@@ -10,6 +10,7 @@ api.interceptors.request.use(
 
         const token = getAuthToken();
 
+        
         if (token) {
             config.headers.Authorization = `Bearer ${token}`;
         }

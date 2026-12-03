@@ -19,7 +19,7 @@ export default function FormField({
 
             <label
                 htmlFor={id}
-                className="text-[23px] font-semibold text-white mt-2"
+                className="text-[23px] font-semibold text-white"
             >
                 {label}
             </label>
