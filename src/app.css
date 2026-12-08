@@ -11,6 +11,173 @@ html, body, #root {
   min-height: 100vh;
 }
 
+.workspace-layout {
+  display: flex;
+  min-height: 100vh;
+  background: #f9fafb;
+}
+
+.workspace-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  width: 256px;
+  height: 100vh;
+  flex: 0 0 256px;
+  flex-direction: column;
+  border-right: 1px solid #e5e7eb;
+  background: #fff;
+  padding: 24px 16px;
+}
+
+.workspace-brand {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 8px 28px;
+  color: #1f2937;
+  font-size: 20px;
+  font-weight: 800;
+}
+
+.workspace-section-label {
+  margin: 0 8px 10px;
+  color: #9ca3af;
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: .12em;
+}
+
+.workspace-nav {
+  display: grid;
+  gap: 5px;
+}
+
+.workspace-nav-link,
+.workspace-logout {
+  display: flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 12px;
+  border: 0;
+  border-radius: 9px;
+  background: transparent;
+  padding: 10px 12px;
+  color: #6b7280;
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  transition: background-color 150ms ease, color 150ms ease;
+}
+
+.workspace-nav-link svg,
+.workspace-logout svg {
+  width: 19px;
+  height: 19px;
+  flex: 0 0 auto;
+}
+
+.workspace-nav-link:hover,
+.workspace-logout:hover {
+  background: #fef2f2;
+  color: #c93820;
+}
+
+.workspace-nav-link.active {
+  background: #fff1ef;
+  color: #d83d25;
+}
+
+.workspace-logout {
+  width: 100%;
+  margin-top: auto;
+  cursor: pointer;
+}
+
+.workspace-content {
+  min-width: 0;
+  flex: 1;
+}
+
+.workspace-mobile-header,
+.workspace-close,
+.workspace-backdrop {
+  display: none;
+}
+
+@media (max-width: 760px) {
+  .workspace-sidebar {
+    position: fixed;
+    z-index: 51;
+    top: 0;
+    bottom: 0;
+    left: 0;
+    height: 100dvh;
+    transform: translateX(-100%);
+    transition: transform 200ms ease;
+  }
+
+  .workspace-sidebar-open {
+    transform: translateX(0);
+  }
+
+  .workspace-backdrop {
+    position: fixed;
+    z-index: 50;
+    inset: 0;
+    display: block;
+    border: 0;
+    background: rgb(17 24 39 / 45%);
+  }
+
+  .workspace-mobile-header {
+    position: sticky;
+    z-index: 10;
+    top: 0;
+    display: flex;
+    height: 56px;
+    align-items: center;
+    gap: 12px;
+    border-bottom: 1px solid #e5e7eb;
+    background: white;
+    padding: 0 16px;
+    color: #1f2937;
+    font-weight: 800;
+  }
+
+  .workspace-mobile-header button {
+    display: grid;
+    width: 36px;
+    height: 36px;
+    place-items: center;
+    border: 0;
+    border-radius: 8px;
+    background: transparent;
+    color: #4b5563;
+  }
+
+  .workspace-mobile-header svg {
+    width: 21px;
+    height: 21px;
+  }
+
+  .workspace-close {
+    display: grid;
+    width: 30px;
+    height: 30px;
+    place-items: center;
+    margin-left: auto;
+    border: 0;
+    border-radius: 7px;
+    background: transparent;
+    color: #6b7280;
+    font-size: 24px;
+    line-height: 1;
+  }
+}
+
 @keyframes dashboard-detail-enter {
   from {
     opacity: 0;

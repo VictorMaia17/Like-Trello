@@ -81,6 +81,9 @@ export default function Register() {
                         placeholder="seu_usuario"
                         value={form.username}
                         onChange={handleFormChange("username")}
+                        autoComplete="username"
+                        required
+                        maxLength={50}
                         icon="fa-user"
                         error={fieldErrors.username}
                         disabled={loading}
@@ -93,6 +96,9 @@ export default function Register() {
                         placeholder="exemplo@gmail.com"
                         value={form.email}
                         onChange={handleFormChange("email")}
+                        autoComplete="email"
+                        required
+                        maxLength={100}
                         icon="fa-envelope"
                         error={fieldErrors.email}
                         disabled={loading}
@@ -105,6 +111,9 @@ export default function Register() {
                         placeholder="senha"
                         value={form.password}
                         onChange={handleFormChange("password")}
+                        autoComplete="new-password"
+                        required
+                        maxLength={72}
                         icon="fa-lock"
                         error={fieldErrors.password}
                         disabled={loading}

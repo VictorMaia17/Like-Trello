@@ -3,11 +3,13 @@ import { Link, useLocation, useNavigate } from "react-router";
 import AuthCard from "../components/authCard/AuthCard";
 import FormField from "../components/formField/FormField";
 import { useToast } from "../hooks/useToast";
-import { setItemStorage } from "../services/storage/localStorage";
-import { searchUserByEmail } from "../services/userService";
+import { setAuthSession } from "../services/storage/localStorage";
+import { findPendingProjectRedirect } from "../services/notificationService";
+import { loginUser } from "../services/userService";
 
 export default function Login() {
   const [form, setForm] = useState({ email: "", password: "" });
+  const [fieldErrors, setFieldErrors] = useState({});
   const [submitting, setSubmitting] = useState(false);
   const { showToast } = useToast();
   const navigate = useNavigate();
@@ -18,22 +20,39 @@ export default function Login() {
     event.preventDefault();
     if (submitting) return;
 
+    const email = form.email.trim();
+    const errors = {};
+    if (!email) {
+      errors.email = "Informe seu e-mail.";
+    } else if (!/^\S+@\S+\.\S+$/.test(email)) {
+      errors.email = "Informe um e-mail válido.";
+    }
+    if (!form.password) {
+      errors.password = "Informe sua senha.";
+    }
+    setFieldErrors(errors);
+    if (Object.keys(errors).length > 0) return;
+
     setSubmitting(true);
     try {
-      const user = await searchUserByEmail(form.email.trim());
-      if (!user?.id) {
-        showToast("Usuário não encontrado.", "error");
-        return;
-      }
-
-      setItemStorage("userId", String(user.id));
+      const session = await loginUser({ email, password: form.password });
+      setAuthSession(session.accessToken, String(session.user.id));
       showToast("Login realizado com sucesso.");
-      navigate(destination, { replace: true });
+      let nextRoute = destination;
+      try {
+        nextRoute = await findPendingProjectRedirect() || destination;
+      } catch (notificationError) {
+        console.error("Não foi possível verificar convites pendentes:", notificationError);
+        showToast("Login realizado, mas não foi possível verificar convites. Confira suas notificações.", "error");
+      }
+      navigate(nextRoute, { replace: true });
     } catch (error) {
       console.error("Erro ao realizar login:", error);
-      showToast(error.response?.status === 404
-        ? "Usuário não encontrado."
-        : "Não foi possível entrar. Verifique a conexão e tente novamente.", "error");
+      showToast(error.response?.status === 401
+        ? "E-mail ou senha inválidos."
+        : error.response?.status === 400
+          ? "Revise os dados informados."
+          : "Não foi possível entrar. Verifique a conexão e tente novamente.", "error");
     } finally {
       setSubmitting(false);
     }
@@ -49,31 +68,38 @@ export default function Login() {
             id="idEmail"
             placeholder="exemplo@gmail.com"
             value={form.email}
-            onChange={(event) => setForm((current) => ({ ...current, email: event.target.value }))}
+            onChange={(event) => {
+              setForm((current) => ({ ...current, email: event.target.value }));
+              setFieldErrors((current) => ({ ...current, email: undefined }));
+            }}
+            autoComplete="email"
+            required
+            maxLength={100}
+            error={fieldErrors.email}
             disabled={submitting}
           />
           <FormField
             label="senha"
             type="password"
             id="idSenha"
-            placeholder="senha (não validada)"
+            placeholder="senha"
             value={form.password}
-            onChange={(event) => setForm((current) => ({ ...current, password: event.target.value }))}
+            onChange={(event) => {
+              setForm((current) => ({ ...current, password: event.target.value }));
+              setFieldErrors((current) => ({ ...current, password: undefined }));
+            }}
+            autoComplete="current-password"
+            required
+            maxLength={72}
+            error={fieldErrors.password}
             disabled={submitting}
           />
 
-          <div className="mt-2 flex justify-between gap-8">
-            <label className="flex cursor-pointer items-center gap-3 text-sm text-[#64748B]">
-              <input type="checkbox" defaultChecked className="h-[18px] w-[18px] cursor-pointer accent-[#F0442E]" />
-              <span>Lembrar de mim</span>
-            </label>
-            <span className="text-sm text-[#8B9BB5]">A senha não é validada pela API.</span>
-          </div>
-
+         
           <button
             id="btnEntrar"
             type="submit"
-            disabled={submitting || !form.email.trim()}
+            disabled={submitting}
             className="mt-3 w-full cursor-pointer rounded-md bg-[#E8442A] py-3 font-semibold text-white transition-colors hover:bg-[#C93820] disabled:cursor-wait disabled:opacity-60"
           >
             {submitting ? "ENTRANDO..." : "ENTRAR"}

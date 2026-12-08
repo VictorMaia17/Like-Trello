@@ -82,15 +82,29 @@ export function TaskCard({ tarefa, onEditar, onExcluir, onArquivar, onRestaurar,
           <div className="flex items-center gap-2">
             {responsaveis.length > 0 ? (
               <div className="flex items-center" aria-label={`Responsáveis: ${responsaveis.join(", ")}`}>
-                {responsaveis.slice(0, 3).map((email, index) => (
-                  <span
-                    key={email}
-                    title={email}
-                    className={`flex h-6 w-6 items-center justify-center rounded-full border-2 border-white ${index % 2 ? "bg-indigo-500" : "bg-blue-600"} text-[10px] font-bold text-white ${index ? "-ml-2" : ""}`}
-                  >
-                    {email.charAt(0).toUpperCase()}
-                  </span>
-                ))}
+                {responsaveis.slice(0, 3).map((email, index) => {
+                  const nome = tarefa.assigneeUsernames?.[index] || email;
+                  const foto = tarefa.assigneeProfileImages?.[index];
+                  const avatarClass = `h-6 w-6 rounded-full border-2 border-white object-cover ${index ? "-ml-2" : ""}`;
+
+                  return foto ? (
+                    <img
+                      key={email}
+                      src={foto}
+                      alt=""
+                      title={nome}
+                      className={avatarClass}
+                    />
+                  ) : (
+                    <span
+                      key={email}
+                      title={nome}
+                      className={`flex ${avatarClass} items-center justify-center ${index % 2 ? "bg-indigo-500" : "bg-blue-600"} text-[10px] font-bold text-white`}
+                    >
+                      {nome.trim().charAt(0).toUpperCase()}
+                    </span>
+                  );
+                })}
                 {responsaveis.length > 3 && (
                   <span
                     title={responsaveis.slice(3).join(", ")}

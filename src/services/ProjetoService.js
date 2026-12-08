@@ -21,3 +21,13 @@ export const createProject = async (name) => {
   const { data } = await api.post("/projects", { name });
   return data;
 };
+
+export const listArchivedProjects = async () => {
+  const { data } = await api.get("/projects/archived");
+  return data;
+};
+
+export const restoreProject = async (id) => {
+  const { data } = await api.patch(`/projects/${id}/restore`);
+  return data;
+};

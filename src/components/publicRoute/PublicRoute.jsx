@@ -1,12 +1,12 @@
 import { Navigate, Outlet } from "react-router";
-import { getUserId } from "../../services/storage/localStorage";
+import { hasAuthSession } from "../../services/storage/localStorage";
 
 export default function PublicRoute() {
-    const userId = getUserId();
+    const authenticated = hasAuthSession();
 
     // Se o usuário JÁ está logado, não deixa ele ver a tela de Login/Cadastro.
     // Manda ele direto pro Dashboard.
-    if (userId) {
+    if (authenticated) {
         return <Navigate to="/dashboard" replace />;
     }
 

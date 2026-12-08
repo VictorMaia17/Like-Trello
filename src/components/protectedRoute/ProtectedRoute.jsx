@@ -1,11 +1,18 @@
+import { useEffect, useState } from "react";
 import { useLocation, Navigate, Outlet } from "react-router";
-import { getUserId } from "../../services/storage/localStorage";
+import { hasAuthSession } from "../../services/storage/localStorage";
 
 export default function ProtectedRoute() {
     const location = useLocation();
-    const userId = getUserId();
+    const [authenticated, setAuthenticated] = useState(hasAuthSession);
 
-    if (!userId) {
+    useEffect(() => {
+        const handleExpiredSession = () => setAuthenticated(false);
+        window.addEventListener("darutask:session-expired", handleExpiredSession);
+        return () => window.removeEventListener("darutask:session-expired", handleExpiredSession);
+    }, []);
+
+    if (!authenticated || !hasAuthSession()) {
         return (
             <Navigate to="/login" replace state={{ from: location }} />
         );

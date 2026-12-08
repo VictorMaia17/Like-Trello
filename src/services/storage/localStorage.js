@@ -10,3 +10,20 @@ export const getUserId = () => {
         ? userId
         : null;
 };
+
+export const getAuthToken = () => {
+    const token = getItemStorage("authToken");
+    return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : null;
+};
+
+export const setAuthSession = (token, userId) => {
+    setItemStorage("authToken", token);
+    setItemStorage("userId", userId);
+};
+
+export const clearAuthSession = () => {
+    removeItemStorage("authToken");
+    removeItemStorage("userId");
+};
+
+export const hasAuthSession = () => Boolean(getAuthToken() && getUserId());

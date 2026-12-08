@@ -7,7 +7,10 @@ export default function FormField({
     onChange,
     icon = "fa-envelope",
     error,
-    disabled = false
+    disabled = false,
+    autoComplete,
+    required = false,
+    maxLength
     }) {
     return (
         <div className="
@@ -58,6 +61,9 @@ export default function FormField({
                     value={value}
                     onChange={onChange}
                     disabled={disabled}
+                    autoComplete={autoComplete}
+                    required={required}
+                    maxLength={maxLength}
                     aria-invalid={error ? "true" : "false"}
                     aria-describedby={error ? `${id}-erro` : undefined}
                     className="

@@ -3,6 +3,7 @@ import { useParams, useNavigate } from "react-router";
 import api from "../../../services/api";
 import { useToast } from "../../../hooks/useToast";
 import { searchUserByEmail } from "../../../services/userService";
+import ProjectMembersModal from "./ProjectMembersModal";
 import {
   DndContext,
   closestCorners,
@@ -24,6 +25,9 @@ function formatarTarefa(task) {
   const assigneeEmails = Array.isArray(task.assigneeEmails) && task.assigneeEmails.length
     ? task.assigneeEmails
     : task.assigneeEmail ? [task.assigneeEmail] : [];
+  const assigneeUsernames = Array.isArray(task.assigneeUsernames) && task.assigneeUsernames.length
+    ? task.assigneeUsernames
+    : assigneeEmails;
 
   return {
     id: task.id,
@@ -42,6 +46,8 @@ function formatarTarefa(task) {
       : "Sem data",
     assigneeEmail: assigneeEmails[0] || task.assigneeEmail || "",
     assigneeEmails,
+    assigneeUsernames,
+    assigneeProfileImages: Array.isArray(task.assigneeProfileImages) ? task.assigneeProfileImages : [],
     isArchived: Boolean(task.isArchived),
     subtaskCount: task.subtaskCount || 0,
     completedSubtaskCount: task.completedSubtaskCount || 0,
@@ -66,6 +72,8 @@ export default function PaginaProjeto() {
   const [tarefaAtiva, setTarefaAtiva] = useState(null);
   const [tarefaDetalhada, setTarefaDetalhada] = useState(null);
   const [nomeProjeto, setNomeProjeto] = useState("Carregando...");
+  const [projectRole, setProjectRole] = useState("");
+  const [showMembersModal, setShowMembersModal] = useState(false);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [tarefaEditandoId, setTarefaEditandoId] = useState(null);
   const [novaTarefa, setNovaTarefa] = useState({
@@ -99,6 +107,7 @@ export default function PaginaProjeto() {
         if (!active) return;
 
         setNomeProjeto(projectResponse.data.name || projectResponse.data.nome || "Projeto");
+        setProjectRole(projectResponse.data.role || "");
         setTarefas(tasksResponse.data.map(formatarTarefa));
 
         const boardsData = boardsResponse.data;
@@ -336,6 +345,9 @@ export default function PaginaProjeto() {
 
   return (
     <div className="min-h-screen bg-gray-50 flex flex-col font-sans">
+      {showMembersModal && (
+        <ProjectMembersModal projectId={id} onClose={() => setShowMembersModal(false)} />
+      )}
       {isModalOpen && (
         <div className="fixed inset-0 bg-black/50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-xl shadow-2xl w-full max-w-md p-6 max-h-[90vh] overflow-y-auto">
@@ -471,6 +483,15 @@ export default function PaginaProjeto() {
           </div>
         </div>
         <div className="flex items-center gap-3">
+          {["OWNER", "ADMIN"].includes(projectRole) && (
+            <button
+              type="button"
+              onClick={() => setShowMembersModal(true)}
+              className="rounded-lg border border-gray-200 bg-white px-4 py-2 text-sm font-semibold text-gray-700 transition hover:bg-gray-50"
+            >
+              Membros
+            </button>
+          )}
           <button onClick={handleDeletarProjeto} className="text-red-600 bg-red-50 hover:bg-red-100 px-4 py-2 rounded-lg text-sm font-semibold border border-red-200">Excluir Projeto</button>
           <button onClick={() => abrirModalNovaTarefa()} disabled={colunas.length === 0} className="bg-red-600 hover:bg-red-700 disabled:opacity-50 text-white px-4 py-2 rounded-lg text-sm font-semibold shadow-sm">+ Nova Tarefa</button>
         </div>

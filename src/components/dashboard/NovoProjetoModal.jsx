@@ -20,8 +20,13 @@ export default function NovoProjetoModal({ aberto, onFechar, onSalvar }) {
       setNome("");
       setErro("");
       onFechar();
-    } catch {
-      setErro("Não foi possível criar o projeto.");
+    } catch (error) {
+      const mensagem = error?.response?.data?.message;
+      setErro(
+        typeof mensagem === "string" && mensagem.trim()
+          ? mensagem
+          : "Não foi possível criar o projeto. Tente novamente.",
+      );
     } finally {
       setSalvando(false);
     }

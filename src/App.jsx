@@ -7,6 +7,9 @@ import CreateProject from "./components/projects/formField/CreateProject"
 import EditProject from "./components/projects/formField/EditProject"
 import ProtectedRoute from "./components/protectedRoute/ProtectedRoute"
 import PublicRoute from "./components/publicRoute/PublicRoute"
+import WorkspaceLayout from "./components/layout/WorkspaceLayout"
+import ProfilePage from "./pages/ProfilePage"
+import ArchivedProjectsPage from "./pages/ArchivedProjectsPage"
 import "./app.css"
 
 function App() {
@@ -18,10 +21,14 @@ function App() {
       </Route>
 
       <Route element={<ProtectedRoute />}>
-        <Route path="/dashboard" element={<Dashboard />} />
-        <Route path="/projects/crud" element={<CreateProject />} />
-        <Route path="/projects/:id/edit" element={<EditProject />} />
-        <Route path="/projeto/:id" element={<PaginaProjeto />} />
+        <Route element={<WorkspaceLayout />}>
+          <Route path="/dashboard" element={<Dashboard />} />
+          <Route path="/projects/crud" element={<CreateProject />} />
+          <Route path="/projects/:id/edit" element={<EditProject />} />
+          <Route path="/projeto/:id" element={<PaginaProjeto />} />
+          <Route path="/perfil" element={<ProfilePage />} />
+          <Route path="/projetos/arquivados" element={<ArchivedProjectsPage />} />
+        </Route>
       </Route>
 
       <Route path="/" element={<Navigate to="/dashboard" replace />} />

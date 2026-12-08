@@ -73,6 +73,18 @@ export default function Dashboard() {
     return () => { active = false; };
   }, [dashboardReloadKey]);
 
+  useEffect(() => {
+    const refreshForProjectInvitation = () => {
+      recarregar();
+      setDashboardReloadKey((key) => key + 1);
+    };
+    window.addEventListener("darutask:project-membership-updated", refreshForProjectInvitation);
+    return () => window.removeEventListener(
+      "darutask:project-membership-updated",
+      refreshForProjectInvitation,
+    );
+  }, [recarregar]);
+
   const carregarDetalhesAtividade = async (activity) => {
     const requestId = ++detalheRequestId.current;
     setAtividadeSelecionada(activity);
