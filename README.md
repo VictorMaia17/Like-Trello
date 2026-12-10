@@ -1,8 +1,8 @@
-# Like Trello
+# Like Trello - Darutask
 
 ## 1. Visão geral
 
-O Like Trello é uma aplicação web de gerenciamento de projetos baseada no método Kanban. O sistema permite que usuários organizem projetos, integrantes, tarefas e quadros em uma interface colaborativa.
+O Like Trello 'Darutask' é uma aplicação web de gerenciamento de projetos baseada no método Kanban. O sistema permite que usuários organizem projetos, integrantes, tarefas e quadros em uma interface colaborativa.
 
 ### Objetivo da Sprint 6
 
@@ -314,8 +314,12 @@ A entrega pode ser considerada concluída quando:
 - Não foram implementadas integrações externas, como envio de e-mail.
 - Funcionalidades ainda não documentadas ou aprovadas devem ser tratadas como pendentes até serem validadas manualmente.
 
+
 ## 13. Pendências para futuras sprints
 
+- Implementar CRUD de colunas customizadas no card de projeto. 
+- Implementar renovação de sessão via refresh token.
+- Validar e-mail do usuário para habilitar o fluxo de “Esqueci minha senha”.
 - Implementar testes automatizados no frontend.
 - Implementar testes E2E dos fluxos principais.
 - Adicionar atualização de notificações em tempo real.
